@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17-alpine
+    container_name: poetry_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: poetry_user
+      POSTGRES_PASSWORD: poetry_pass
+      POSTGRES_DB: poetry_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U poetry_user -d poetry_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  db_test:
+    image: postgres:17-alpine
+    container_name: poetry_postgres_test
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: poetry_user
+      POSTGRES_PASSWORD: poetry_pass
+      POSTGRES_DB: poetry_test_db
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  app:
+    build: .
+    container_name: poetry_app
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql://poetry_user:poetry_pass@db:5432/poetry_db?schema=public"
+    command: ["npm", "start"]
+
+volumes:
+  postgres_data:
+  

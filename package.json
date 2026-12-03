@@ -1,0 +1,35 @@
+{
+  "name": "course-work-bd",
+  "version": "1.0.0",
+  "description": "Babenko Yaroslav, Reznikov Nikita IM-55",
+  "main": "index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "jest --runInBand"
+  },
+  "prisma": {
+    "seed": "node prisma/seed.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cheburek534/Course-work-BD.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Cheburek534/Course-work-BD/issues"
+  },
+  "homepage": "https://github.com/Cheburek534/Course-work-BD#readme",
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "dotenv": "^18.0.10",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "jest": "^30.5.2",
+    "prisma": "^7.10.1"
+  }
+}
