@@ -205,7 +205,6 @@ const collectionRepository = {
       },
     });
 
-    // Перевіряємо, чи була видалена колекція
     if (result.count === 0) {
       throw new Error(
         'Колекцію не знайдено або немає прав на її видалення'
@@ -216,6 +215,62 @@ const collectionRepository = {
       deleted: true,
       collectionId,
     };
+  },
+
+  // 4. Отримання публічних колекцій користувача з пагінацією
+  async getPublicCollectionsByUser({ userId, skip, take }) {
+    return prisma.$transaction(async (tx) => {
+      // Перевіряємо, чи існує активний користувач
+      const owner = await tx.user.findFirst({
+        where: {
+          userId,
+          deletedAt: null,
+        },
+        select: {
+          userId: true,
+        },
+      });
+
+      if (!owner) {
+        throw new Error('Активного користувача не знайдено');
+      }
+
+      // Отримуємо колекції та загальну кількість записів
+      const [collections, total] = await Promise.all([
+        tx.collection.findMany({
+          where: {
+            userId,
+            isPublic: true,
+          },
+          orderBy: {
+            updatedAt: 'desc',
+          },
+          skip,
+          take,
+          include: {
+            _count: {
+              select: {
+                poems: true,
+              },
+            },
+          },
+        }),
+
+        tx.collection.count({
+          where: {
+            userId,
+            isPublic: true,
+          },
+        }),
+      ]);
+
+      return {
+        collections,
+        total,
+        skip,
+        take,
+      };
+    });
   },
 };
 

@@ -16,12 +16,10 @@ const collectionService = {
       poemIds = [],
     } = data;
 
-    // Перевіряємо ID власника
     if (!Number.isInteger(userId) || userId <= 0) {
       throw new Error('Некоректний ID користувача');
     }
 
-    // Перевіряємо назву колекції
     if (typeof title !== 'string' || title.trim().length === 0) {
       throw new Error('Назва колекції не може бути порожньою');
     }
@@ -30,17 +28,14 @@ const collectionService = {
       throw new Error('Назва колекції не може перевищувати 120 символів');
     }
 
-    // Перевіряємо опис
     if (description !== null && typeof description !== 'string') {
       throw new Error('Опис колекції має бути текстом');
     }
 
-    // Перевіряємо публічність
     if (typeof isPublic !== 'boolean') {
       throw new Error('Параметр isPublic має бути логічним значенням');
     }
 
-    // Перевіряємо список віршів
     if (!Array.isArray(poemIds)) {
       throw new Error('Список віршів має бути масивом');
     }
@@ -72,17 +67,14 @@ const collectionService = {
 
     const { collectionId, userId } = data;
 
-    // Перевіряємо ID колекції
     if (!Number.isInteger(collectionId) || collectionId <= 0) {
       throw new Error('Некоректний ID колекції');
     }
 
-    // Перевіряємо ID користувача
     if (!Number.isInteger(userId) || userId <= 0) {
       throw new Error('Некоректний ID користувача');
     }
 
-    // Перевіряємо, чи передано хоча б одне поле для зміни
     const fields = ['title', 'description', 'isPublic', 'poemIds'];
 
     const hasChanges = fields.some((field) =>
@@ -98,7 +90,6 @@ const collectionService = {
       userId,
     };
 
-    // Перевіряємо назву
     if (Object.prototype.hasOwnProperty.call(data, 'title')) {
       if (
         typeof data.title !== 'string' ||
@@ -116,7 +107,6 @@ const collectionService = {
       updateData.title = data.title.trim();
     }
 
-    // Перевіряємо опис
     if (Object.prototype.hasOwnProperty.call(data, 'description')) {
       if (
         data.description !== null &&
@@ -129,7 +119,6 @@ const collectionService = {
         data.description === null ? null : data.description.trim();
     }
 
-    // Перевіряємо публічність
     if (Object.prototype.hasOwnProperty.call(data, 'isPublic')) {
       if (typeof data.isPublic !== 'boolean') {
         throw new Error('Параметр isPublic має бути логічним значенням');
@@ -138,7 +127,6 @@ const collectionService = {
       updateData.isPublic = data.isPublic;
     }
 
-    // Перевіряємо список віршів
     if (Object.prototype.hasOwnProperty.call(data, 'poemIds')) {
       if (!Array.isArray(data.poemIds)) {
         throw new Error('Список віршів має бути масивом');
@@ -168,12 +156,10 @@ const collectionService = {
 
     const { collectionId, userId } = data;
 
-    // Перевіряємо ID колекції
     if (!Number.isInteger(collectionId) || collectionId <= 0) {
       throw new Error('Некоректний ID колекції');
     }
 
-    // Перевіряємо ID користувача
     if (!Number.isInteger(userId) || userId <= 0) {
       throw new Error('Некоректний ID користувача');
     }
@@ -181,6 +167,40 @@ const collectionService = {
     return collectionRepository.deleteCollection({
       collectionId,
       userId,
+    });
+  },
+
+  // 4. Отримання публічних колекцій користувача
+  async getPublicCollectionsByUser(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Параметри запиту мають бути об’єктом');
+    }
+
+    const {
+      userId,
+      page = 1,
+      limit = 10,
+    } = data;
+
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new Error('Некоректний ID користувача');
+    }
+
+    if (!Number.isInteger(page) || page < 1) {
+      throw new Error('Номер сторінки має бути додатним цілим числом');
+    }
+
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100) {
+      throw new Error('Кількість записів має бути від 1 до 100');
+    }
+
+    // Розраховуємо зміщення для пагінації
+    const skip = (page - 1) * limit;
+
+    return collectionRepository.getPublicCollectionsByUser({
+      userId,
+      skip,
+      take: limit,
     });
   },
 };
