@@ -149,7 +149,6 @@ const collectionRepository = {
           );
         }
 
-        // Оновлюємо дату зміни колекції
         updateData.updatedAt = new Date();
       }
 
@@ -195,6 +194,28 @@ const collectionRepository = {
         },
       });
     });
+  },
+
+  // 3. Фізичне видалення колекції з перевіркою власника
+  async deleteCollection({ collectionId, userId }) {
+    const result = await prisma.collection.deleteMany({
+      where: {
+        collectionId,
+        userId,
+      },
+    });
+
+    // Перевіряємо, чи була видалена колекція
+    if (result.count === 0) {
+      throw new Error(
+        'Колекцію не знайдено або немає прав на її видалення'
+      );
+    }
+
+    return {
+      deleted: true,
+      collectionId,
+    };
   },
 };
 
