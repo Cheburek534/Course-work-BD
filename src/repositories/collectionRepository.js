@@ -77,6 +77,125 @@ const collectionRepository = {
       });
     });
   },
+
+  // 2. Оновлення колекції з блокуванням запису
+  async updateCollection({
+    collectionId,
+    userId,
+    title,
+    description,
+    isPublic,
+    poemIds,
+  }) {
+    return prisma.$transaction(async (tx) => {
+      // Блокуємо колекцію на час виконання транзакції
+      const lockedCollection = await tx.$queryRaw`
+        SELECT collection_id
+        FROM collections
+        WHERE collection_id = ${collectionId}
+          AND user_id = ${userId}
+        FOR UPDATE
+      `;
+
+      // Перевіряємо, чи знайдена колекція та чи належить вона користувачу
+      if (lockedCollection.length === 0) {
+        throw new Error(
+          'Колекцію не знайдено або немає прав на її зміну'
+        );
+      }
+
+      // Перевіряємо, чи власник колекції активний
+      const owner = await tx.user.findFirst({
+        where: {
+          userId,
+          deletedAt: null,
+        },
+      });
+
+      if (!owner) {
+        throw new Error('Активного користувача не знайдено');
+      }
+
+      // Формуємо об'єкт із полями, які потрібно оновити
+      const updateData = {};
+
+      if (title !== undefined) {
+        updateData.title = title;
+      }
+
+      if (description !== undefined) {
+        updateData.description = description;
+      }
+
+      if (isPublic !== undefined) {
+        updateData.isPublic = isPublic;
+      }
+
+      // Перевіряємо новий список віршів
+      if (poemIds !== undefined) {
+        const publishedPoems = await tx.poem.findMany({
+          where: {
+            poemId: { in: poemIds },
+            status: 'published',
+          },
+          select: {
+            poemId: true,
+          },
+        });
+
+        if (publishedPoems.length !== poemIds.length) {
+          throw new Error(
+            'Один або декілька віршів не знайдені або не опубліковані'
+          );
+        }
+
+        // Оновлюємо дату зміни колекції
+        updateData.updatedAt = new Date();
+      }
+
+      // Оновлюємо інформацію про колекцію
+      if (Object.keys(updateData).length > 0) {
+        await tx.collection.update({
+          where: {
+            collectionId,
+          },
+          data: updateData,
+        });
+      }
+
+      // Якщо список передано, замінюємо всі зв'язки з віршами
+      if (poemIds !== undefined) {
+        await tx.collectionPoem.deleteMany({
+          where: {
+            collectionId,
+          },
+        });
+
+        if (poemIds.length > 0) {
+          await tx.collectionPoem.createMany({
+            data: poemIds.map((poemId) => ({
+              collectionId,
+              poemId,
+            })),
+          });
+        }
+      }
+
+      // Повертаємо оновлену колекцію
+      return tx.collection.findUnique({
+        where: {
+          collectionId,
+        },
+        include: {
+          poems: {
+            include: {
+              poem: true,
+            },
+          },
+        },
+      });
+    });
+  },
 };
 
 module.exports = collectionRepository;
