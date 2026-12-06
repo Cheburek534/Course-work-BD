@@ -52,6 +52,26 @@ const reviewService = {
 
     return reviewRepository.getReviewsByPoem({ poemId });
   },
+
+  // 3. Отримання аналітичного рейтингу авторів
+  async getAuthorRanking(data = {}) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Параметри рейтингу мають бути об’єктом');
+    }
+
+    const { minReviews = 1 } = data;
+
+    // Перевіряємо мінімальну кількість відгуків
+    if (!Number.isInteger(minReviews) || minReviews < 1) {
+      throw new Error(
+        'Мінімальна кількість відгуків має бути додатним цілим числом'
+      );
+    }
+
+    return reviewRepository.getAuthorRanking({
+      minReviews,
+    });
+  },
 };
 
 module.exports = reviewService;
