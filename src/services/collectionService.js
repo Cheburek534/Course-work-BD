@@ -98,7 +98,7 @@ const collectionService = {
       userId,
     };
 
-    // Перевіряємо та додаємо назву, якщо її передано
+    // Перевіряємо назву
     if (Object.prototype.hasOwnProperty.call(data, 'title')) {
       if (
         typeof data.title !== 'string' ||
@@ -116,7 +116,7 @@ const collectionService = {
       updateData.title = data.title.trim();
     }
 
-    // Перевіряємо та додаємо опис
+    // Перевіряємо опис
     if (Object.prototype.hasOwnProperty.call(data, 'description')) {
       if (
         data.description !== null &&
@@ -129,7 +129,7 @@ const collectionService = {
         data.description === null ? null : data.description.trim();
     }
 
-    // Перевіряємо та додаємо параметр публічності
+    // Перевіряємо публічність
     if (Object.prototype.hasOwnProperty.call(data, 'isPublic')) {
       if (typeof data.isPublic !== 'boolean') {
         throw new Error('Параметр isPublic має бути логічним значенням');
@@ -138,7 +138,7 @@ const collectionService = {
       updateData.isPublic = data.isPublic;
     }
 
-    // Перевіряємо та додаємо список віршів
+    // Перевіряємо список віршів
     if (Object.prototype.hasOwnProperty.call(data, 'poemIds')) {
       if (!Array.isArray(data.poemIds)) {
         throw new Error('Список віршів має бути масивом');
@@ -158,6 +158,30 @@ const collectionService = {
     }
 
     return collectionRepository.updateCollection(updateData);
+  },
+
+  // 3. Видалення колекції з перевіркою ідентифікаторів
+  async deleteCollection(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+      throw new Error('Дані видалення мають бути об’єктом');
+    }
+
+    const { collectionId, userId } = data;
+
+    // Перевіряємо ID колекції
+    if (!Number.isInteger(collectionId) || collectionId <= 0) {
+      throw new Error('Некоректний ID колекції');
+    }
+
+    // Перевіряємо ID користувача
+    if (!Number.isInteger(userId) || userId <= 0) {
+      throw new Error('Некоректний ID користувача');
+    }
+
+    return collectionRepository.deleteCollection({
+      collectionId,
+      userId,
+    });
   },
 };
 
