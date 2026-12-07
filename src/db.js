@@ -8,6 +8,10 @@ const connectionString =
     ? process.env.TEST_DATABASE_URL
     : process.env.DATABASE_URL;
 
+if (!connectionString) {
+  throw new Error('Не знайдено URL для підключення до бази даних');
+}
+
 const pool = new Pool({
   connectionString,
   allowExitOnIdle: true,
