@@ -1,6 +1,5 @@
-
 require('dotenv').config({ quiet: true });
-
+const { Pool } = require('pg');
 const { PrismaPg } = require('@prisma/adapter-pg');
 const { PrismaClient } = require('@prisma/client');
 
@@ -13,13 +12,11 @@ if (!connectionString) {
   throw new Error('Не знайдено URL для підключення до бази даних');
 }
 
-// Передаємо налаштування підключення безпосередньо адаптеру
-const adapter = new PrismaPg({
+const pool = new Pool({
   connectionString,
+  allowExitOnIdle: true,
 });
-
-const prisma = new PrismaClient({
-  adapter,
-});
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 module.exports = prisma;
