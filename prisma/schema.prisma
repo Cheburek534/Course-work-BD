@@ -12,11 +12,20 @@ enum PoemStatus {
   archived
 }
 
+enum UserStatus {
+  unverified
+  active
+  suspended
+  deleted
+}
+
+
 model User {
   userId       Int          @id @default(autoincrement()) @map("user_id")
   username     String       @unique @db.VarChar(50)
   email        String       @unique @db.VarChar(100)
   passwordHash String       @map("password_hash") @db.VarChar(255)
+  status       UserStatus @default(active)
   bio          String?      @db.Text
   createdAt    DateTime     @default(now()) @map("created_at")
   deletedAt    DateTime?    @map("deleted_at")

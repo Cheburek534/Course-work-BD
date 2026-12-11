@@ -106,6 +106,7 @@ describe('Інтеграційні тести: модуль Автори, Вір
     });
 
     const deactivated = await poemAuthorService.deactivateUser(author.userId);
+    expect(deactivated.status).toBe('deleted');
     expect(deactivated.deletedAt).not.toBeNull();
 
     // Звичайний SELECT не повертає вірші деактивованого автора
@@ -115,6 +116,7 @@ describe('Інтеграційні тести: модуль Автори, Вір
     // Але сам запис у БД зберігся для історії та аналітики
     const userInDb = await prisma.user.findUnique({ where: { userId: author.userId } });
     expect(userInDb).not.toBeNull();
+    expect(userInDb.status).toBe('deleted');
   });
 
   // Сценарій 4: два простих SELECT-запити

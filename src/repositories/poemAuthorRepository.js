@@ -4,26 +4,32 @@ const poemAuthorRepository = {
   // 1. INSERT (Транзакція): створення вірша разом із тегами
   async createPoemWithTags({ authorId, title, content, status, tagNames }) {
     return prisma.$transaction(async (tx) => {
-      // Перевіряємо, що автор існує і не видалений (Soft Delete)
+      // Перевіряємо, що автор існує, активний (UserStatus) і не видалений (Soft Delete)
       const author = await tx.user.findFirst({
-        where: { userId: authorId, deletedAt: null },
+        where: { userId: authorId, status: 'active', deletedAt: null },
       });
 
       if (!author) {
         throw new Error('Автора не знайдено або обліковий запис деактивовано');
       }
 
-      // Знаходимо існуючі теги або створюємо нові
-      const uniqueTags = [...new Set(tagNames.map((t) => t.trim().toLowerCase()))];
-      const tagIds = [];
+      // Нормалізуємо теги та додаємо їх за 2 батч-запити замість циклу
+      const uniqueTags = [
+        ...new Set(tagNames.map((t) => t.trim().toLowerCase()).filter(Boolean)),
+      ];
 
-      for (const name of uniqueTags) {
-        const tag = await tx.tag.upsert({
-          where: { name },
-          update: {},
-          create: { name },
+      let tagIds = [];
+      if (uniqueTags.length > 0) {
+        await tx.tag.createMany({
+          data: uniqueTags.map((name) => ({ name })),
+          skipDuplicates: true,
         });
-        tagIds.push(tag.tagId);
+
+        const tags = await tx.tag.findMany({
+          where: { name: { in: uniqueTags } },
+          select: { tagId: true },
+        });
+        tagIds = tags.map((t) => t.tagId);
       }
 
       // Створюємо вірш і прив'язуємо теги в проміжній таблиці poem_tags
@@ -84,10 +90,10 @@ const poemAuthorRepository = {
     });
   },
 
-  // 3. DELETE (Soft Delete): м'яке видалення користувача через мітку часу deleted_at
+  // 3. DELETE (Soft Delete): м'яке видалення користувача через статус deleted та мітку deleted_at
   async softDeleteUser(userId) {
     const user = await prisma.user.findFirst({
-      where: { userId, deletedAt: null },
+      where: { userId, status: 'active', deletedAt: null },
     });
 
     if (!user) {
@@ -96,8 +102,11 @@ const poemAuthorRepository = {
 
     return prisma.user.update({
       where: { userId },
-      data: { deletedAt: new Date() },
-      select: { userId: true, username: true, deletedAt: true },
+      data: {
+        status: 'deleted',
+        deletedAt: new Date(),
+      },
+      select: { userId: true, username: true, status: true, deletedAt: true },
     });
   },
 
@@ -107,7 +116,7 @@ const poemAuthorRepository = {
       where: {
         authorId,
         status: 'published',
-        author: { deletedAt: null },
+        author: { status: 'active', deletedAt: null },
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -123,7 +132,7 @@ const poemAuthorRepository = {
     return prisma.poem.findMany({
       where: {
         status: 'published',
-        author: { deletedAt: null },
+        author: { status: 'active', deletedAt: null },
         OR: [
           { title: { contains: keyword, mode: 'insensitive' } },
           { content: { contains: keyword, mode: 'insensitive' } },

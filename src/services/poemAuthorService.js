@@ -23,6 +23,17 @@ function validatePoemData({ authorId, title, content, status = 'draft', tagNames
   if (!Array.isArray(tagNames)) {
     throw new Error('Теги мають передаватися масивом');
   }
+  
+  if (!Array.isArray(tagNames)) {
+  throw new Error('Теги мають бути масивом');
+}
+if (tagNames.length > 10) {
+  throw new Error('Максимум 10 тегів на один вірш');
+}
+if (tagNames.some((t) => typeof t !== 'string' || !t.trim() || t.trim().length > 50)) {
+  throw new Error('Некоректна назва тегу');
+}
+
 }
 
 // Перевірка даних перед оновленням вірша

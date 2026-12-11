@@ -57,4 +57,15 @@ describe('Unit-тести: валідація даних модуля автор
     expect(() => validatePagination(150, 0)).toThrow('Ліміт має бути цілим числом від 1 до 100');
     expect(() => validatePagination(10, -1)).toThrow('Зсув (offset) не може бути від’ємним');
   });
+
+  test('не дозволяє додати більше 10 тегів на один вірш', () => {
+    expect(() =>
+      validatePoemData({
+        authorId: 1,
+        title: 'Назва',
+        content: 'Текст',
+        tagNames: ['t1', 't2', 't3', 't4', 't5', 't6', 't7', 't8', 't9', 't10', 't11'],
+      })
+    ).toThrow('Максимум 10 тегів на один вірш');
+  });
 });
